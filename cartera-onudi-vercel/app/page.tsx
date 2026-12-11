@@ -45,11 +45,15 @@ const taxonomy: Record<string,{components:string[];axes:string[]}> = {
   "Competencias y proveedores en semiconductores":{components:[HABILIDADES,CALIDAD],axes:[GENERO,MIPYMES,INNOVACION,CADENAS]},
   "Construcción baja en carbono":{components:[CIRCULARIDAD,ENERGIA,CALIDAD],axes:[MIPYMES,INNOVACION,CADENAS]},
   "Cooperación Sur–Sur en carne bovina":{components:[CALIDAD],axes:[MIPYMES,CADENAS]},
+  "Calidad para un Mercado Competitivo de Biometano":{components:[HABILIDADES,ENERGIA,CIRCULARIDAD,CALIDAD],axes:[MIPYMES,INNOVACION,CADENAS]},
+  "Parque Eco Industrial de Residuos Municipales":{components:[HABILIDADES,CIRCULARIDAD,CALIDAD],axes:[MIPYMES,INNOVACION,CADENAS]},
   "A2D Facility":{components:[ENERGIA,CIRCULARIDAD,HABILIDADES],axes:[MIPYMES,INNOVACION,CADENAS]},
   "ASIF":{components:[ENERGIA,CIRCULARIDAD],axes:[GENERO,MIPYMES,INNOVACION,CADENAS]},
   "Blue Economy Global Call 2026":{components:[CIRCULARIDAD,HABILIDADES,ENERGIA],axes:[GENERO,MIPYMES,INNOVACION,CADENAS]},
   "One World Sustainability Awards":{components:[...COMPONENTS],axes:[MIPYMES,INNOVACION,CADENAS]},
 };
+const CONSTRUCTION_GRANT = 4730000;
+const PRIVATE_COFINANCING = 128000000;
 const I: Item[] = [
   [
     "Trazabilidad y sostenibilidad del café",
@@ -84,7 +88,7 @@ const I: Item[] = [
   [
     "Construcción circular",
     "Movilizado",
-    132730000,
+    CONSTRUCTION_GRANT + PRIVATE_COFINANCING,
     "2024–2028",
     "MINAE · GBC Costa Rica · Sector privado",
     "Economía circular",
@@ -242,6 +246,26 @@ const I: Item[] = [
     "Agro",
   ],
   [
+    "Calidad para un Mercado Competitivo de Biometano",
+    "Pipeline",
+    3000000,
+    "2027",
+    "MINAE · Global Affairs Canada (financiamiento potencial)",
+    "Energía limpia e infraestructura de la calidad",
+    "Dos plataformas demostrativas de biometano; metrología, ensayo, normalización y evaluación de la conformidad; competitividad, capacidades empresariales y financieras y una cartera de proyectos para el escalamiento comercial.",
+    "Biometano",
+  ],
+  [
+    "Parque Eco Industrial de Residuos Municipales",
+    "Pipeline",
+    1300000,
+    "2027",
+    "Municipalidad de Puriscal · BCIE / CAF (financiamiento por definir)",
+    "Economía circular",
+    "Gestión y valorización de residuos municipales mediante un parque ecoindustrial en Puriscal.",
+    "Residuos",
+  ],
+  [
     "A2D Facility",
     "Convocatoria",
     5000000,
@@ -295,6 +319,26 @@ const I: Item[] = [
       tag: x[7],
     }) as Item,
 );
+// Indicadores calculados directamente a partir de los registros del portafolio.
+const STATUS: Item["status"][] = ["Movilizado", "Pipeline", "Convocatoria"];
+const statusLabels = ["Movilizado", "Pipeline", "Convocatorias"];
+const amountByStatus = (status: Item["status"]) =>
+  I.filter(x => x.status === status).reduce((sum, x) => sum + (x.amount ?? 0), 0);
+const portfolioAmounts = STATUS.map(amountByStatus);
+const [mobilized, pipeline, calls] = portfolioAmounts;
+const portfolioTotal = portfolioAmounts.reduce((sum, amount) => sum + amount, 0);
+const share = (amount: number) => portfolioTotal ? amount / portfolioTotal * 100 : 0;
+const decimal = (n: number, decimals = 1) =>
+  n.toLocaleString("es-CR", {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+const millions = (n: number) => decimal(n / 1e6) + " M";
+const financialChart = STATUS.map((_, i) => [statusLabels[i], Number((portfolioAmounts[i] / 1e6).toFixed(2))]);
+const statusChart = STATUS.map((status, i) => [statusLabels[i], I.filter(x => x.status === status).length]);
+const componentChart = ["Habilidades", "Energía", "Circularidad", "Calidad"].map((label, i) =>
+  [label, I.filter(x => x.components.includes(COMPONENTS[i])).length]);
+const axesChart = ["Género y juventud", "MIPYMES", "I+D+i", "Cadenas sostenibles"].map((label, i) =>
+  [label, I.filter(x => x.axes.includes(AXES[i])).length]);
+const amountFor = (name: string) => I.find(x => x.name === name)?.amount ?? 0;
+
 const ina = [
   [
     "Agropecuario",
@@ -393,10 +437,10 @@ const fmt = (n: number | null) =>
         maximumFractionDigits: n >= 1e6 ? 2 : 0,
       }).format(n);
 const cpComponents=[
- {n:"01",title:"Desarrollo de habilidades técnicas para el empleo",industry:"Construye el talento que requiere una industria más tecnológica, circular y baja en carbono.",actions:"Semiconductores · baterías · hidrógeno verde · juventud rural · articulación INA",pndip:"Empleabilidad basada en demanda; Sistema Nacional de Empleo; formación técnica y vinculación con empresas.",level:"Directa"},
- {n:"02",title:"Energías renovables y descarbonización",industry:"Reduce costos, emisiones y riesgos mientras abre mercados de tecnología y servicios industriales.",actions:"Biometano y REIF · hidrógeno verde · GMP cemento e industria · A2D",pndip:"Ambiente y Energía: descarbonización, producción sostenible, NDC y transición hacia crecimiento verde.",level:"Directa"},
- {n:"03",title:"Economía circular y eficiencia de recursos",industry:"Transforma residuos y materiales en productividad, inversión, proveedores y modelos de negocio.",actions:"Construcción circular · segunda vida de baterías · Talamanca · economía azul",pndip:"Producción y consumo sostenibles; transición hacia economía circular en industria, agroalimentos, turismo y construcción.",level:"Directa"},
- {n:"04",title:"Infraestructura de la calidad",industry:"Convierte normas, trazabilidad, metrología y certificación en acceso a mercados y confianza.",actions:"Statement café · ISO adaptación · mapa agropecuario · carne bovina · construcción",pndip:"Exportaciones; producción sostenible; reconocimiento de fincas; estándares constructivos y reducción de barreras productivas.",level:"Complementaria"}
+ {n:"01",title:"Desarrollo de habilidades técnicas para el empleo",industry:"Construye el talento que requiere una industria más tecnológica, circular y baja en carbono.",actions:"Semiconductores · baterías · hidrógeno verde · juventud rural · articulación INA · biometano · EcoParque Puriscal",pndip:"Empleabilidad basada en demanda; Sistema Nacional de Empleo; formación técnica y vinculación con empresas.",level:"Directa"},
+ {n:"02",title:"Energías renovables y descarbonización",industry:"Reduce costos, emisiones y riesgos mientras abre mercados de tecnología y servicios industriales.",actions:"Biometano y REIF · calidad para un mercado competitivo de biometano · hidrógeno verde · GMP cemento e industria · A2D",pndip:"Ambiente y Energía: descarbonización, producción sostenible, NDC y transición hacia crecimiento verde.",level:"Directa"},
+ {n:"03",title:"Economía circular y eficiencia de recursos",industry:"Transforma residuos y materiales en productividad, inversión, proveedores y modelos de negocio.",actions:"Construcción circular · segunda vida de baterías · Talamanca · economía azul · EcoParque Puriscal",pndip:"Producción y consumo sostenibles; transición hacia economía circular en industria, agroalimentos, turismo y construcción.",level:"Directa"},
+ {n:"04",title:"Infraestructura de la calidad",industry:"Convierte normas, trazabilidad, metrología y certificación en acceso a mercados y confianza.",actions:"Statement café · ISO adaptación · mapa agropecuario · carne bovina · construcción · calidad para biometano · EcoParque Puriscal",pndip:"Exportaciones; producción sostenible; reconocimiento de fincas; estándares constructivos y reducción de barreras productivas.",level:"Complementaria"}
 ];
 const crossAxes=[
  ["Juventud y equidad de género","Participación de mujeres y jóvenes en capacitación, innovación, emprendimiento y empleos verdes."],
@@ -428,7 +472,7 @@ const meicSynergies=[
  {stage:"Pipeline",name:"Construcción baja en carbono",amount:"USD 19,07 M",benefit:"Madera sostenible, materiales bajos en carbono y cadenas resilientes.",relevance:"Proveedores, normas, calidad e innovación en la industria nacional.",action:"Identificar empresas demostradoras y oferta nacional de materiales.",component:CIRCULARIDAD},
  {stage:"Pipeline",name:"Talamanca Transforma",amount:"USD 2,93 M + USD 1,6 M privados",benefit:"Bioeconomía, circularidad, emprendimientos territoriales y valor agregado.",relevance:"Formalización, desarrollo empresarial, financiamiento y mercados.",action:"Integrar servicios de DIGEPYME y mecanismos de apoyo empresarial.",component:CIRCULARIDAD},
  {stage:"Pipeline",name:"Global Matchmaking Platform",amount:"Por determinar",benefit:"Tecnología, asistencia técnica y financiamiento para cemento y descarbonización.",relevance:"Prioridades industriales y participación de empresas y cámaras.",action:"Definir retos industriales y empresas candidatas.",component:ENERGIA},
- {stage:"Pipeline",name:"Segunda fase de economía azul",amount:"USD 333.333",benefit:"Escalamiento de emprendimientos, turismo sostenible y servicios costeros.",relevance:"MIPYMES y encadenamientos territoriales.",action:"Articular instrumentos de desarrollo empresarial en costas.",component:CIRCULARIDAD},
+ {stage:"Pipeline",name:"Segunda fase de economía azul",amount:"USD " + decimal(amountFor("Segunda fase de economía azul") / 1e6, 2) + " M",benefit:"Escalamiento de emprendimientos, turismo sostenible y servicios costeros.",relevance:"MIPYMES y encadenamientos territoriales.",action:"Articular instrumentos de desarrollo empresarial en costas.",component:CIRCULARIDAD},
  {stage:"Pipeline",name:"Cooperación Sur–Sur en carne bovina",amount:"USD 7.000",benefit:"Conocimiento para plantas interesadas en exportar a la Unión Europea.",relevance:"Infraestructura de calidad y armonización productiva y comercial.",action:"Vincular plantas, proveedores y Sistema Nacional para la Calidad.",component:CALIDAD},
 ];
 const privateCalls=[
@@ -440,7 +484,7 @@ const privateCalls=[
 const minaePriorities=[
  {n:"01",title:"Parques nacionales con modelos económicos sostenibles",image:"/brand/women-industry.jpeg",reading:"La conservación se vuelve durable cuando los territorios generan ingresos, empresas locales y financiamiento que reducen la presión sobre los ecosistemas.",projects:["Talamanca Transforma","Juventud rural en La Cruz","Economía azul y ecosistemas de surf","Adaptación climática"],mechanisms:["Bioeconomía y economía circular","Emprendimientos comunitarios","Fondos para conservación","Turismo y cadenas territoriales"],engagement:"ONUDI conecta gestión territorial, capacidades productivas, capital semilla, inversión privada y fondos ambientales.",amount:"USD 5,37 M+"},
  {n:"02",title:"Gobernanza marina y océanos",image:"/brand/woman-solar.jpeg",reading:"La gobernanza marina puede proteger ecosistemas y, simultáneamente, ordenar oportunidades económicas en turismo, pesca, servicios costeros y tecnología azul.",projects:["Economía azul y ecosistemas de surf","Segunda fase de economía azul","Blue Economy Global Call","Talamanca costera"],mechanisms:["MIPYMES azules","Financiamiento positivo para la naturaleza","Tecnología y restauración","Empleo verde costero"],engagement:"ONUDI agrega la dimensión empresarial y de inversión a la gobernanza, vinculando comunidades, gobiernos locales, sector privado y cooperación.",amount:"USD 3,04 M+"},
- {n:"03",title:"Diversificación energética renovable",image:"/brand/woman-solar.jpeg",reading:"Diversificar la matriz exige pasar de estrategias a proyectos financiables, proveedores capacitados, demostraciones y demanda industrial.",projects:["Estrategia nacional de biometano","REIF Biometano","Hidrógeno verde","A2D Facility","Segunda vida de baterías"],mechanisms:["Garantías y blended finance","Proyectos demostrativos","Regulación y calidad","Proveedores y competencias"],engagement:"ONUDI articula política, tecnología, financiamiento climático, industria e INA para acelerar la adopción y reducir riesgos de inversión.",amount:"USD 13,78 M+"},
+ {n:"03",title:"Diversificación energética renovable",image:"/brand/woman-solar.jpeg",reading:"Diversificar la matriz exige pasar de estrategias a proyectos financiables, proveedores capacitados, demostraciones y demanda industrial.",projects:["Estrategia nacional de biometano","REIF Biometano","Hidrógeno verde","A2D Facility","Segunda vida de baterías","Calidad para un Mercado Competitivo de Biometano"],mechanisms:["Garantías y blended finance","Proyectos demostrativos","Regulación y calidad","Proveedores y competencias"],engagement:"ONUDI articula política, tecnología, financiamiento climático, industria e INA para acelerar la adopción y reducir riesgos de inversión.",amount:"USD " + decimal((amountFor("Estrategia nacional de biometano") + amountFor("REIF Biometano") + amountFor("Ecosistema de hidrógeno verde") + amountFor("A2D Facility") + amountFor("Segunda vida inteligente de baterías") + amountFor("Calidad para un Mercado Competitivo de Biometano")) / 1e6, 2) + " M+"},
  {n:"04",title:"Desarrollo económico ambiental",image:"/brand/women-production.jpeg",reading:"La sostenibilidad escala cuando se traduce en productividad, nuevos mercados, reducción de costos, innovación, empleo y cadenas de suministro competitivas.",projects:["Construcción circular","Construcción baja en carbono","Normas para acción climática","Global Matchmaking Platform","ASIF"],mechanisms:["Cofinanciamiento privado","Materiales sostenibles","Adaptación financiable","Innovación empresarial"],engagement:"ONUDI convierte objetivos ambientales en carteras de inversión, capacidades empresariales, estándares y soluciones industriales medibles.",amount:"USD 152,2 M+"},
 ];
 const magLines=[
@@ -493,7 +537,7 @@ export default function Home() {
             </button>
           ))}
         </nav>
-        <span className="updated">ACTUALIZADO · AGO 2026</span>
+        <span className="updated">ACTUALIZADO · DIC 2026</span>
       </header>
       {section === "Resumen" && (
         <>
@@ -516,7 +560,7 @@ export default function Home() {
               <img src="/brand/women-industry.jpeg" alt="Mujer trabajando con tecnología industrial" />
               <div className="heroTotal">
                 <span>PORTAFOLIO + OPORTUNIDADES</span>
-                <strong>$173,7 M</strong>
+                <strong>${millions(portfolioTotal)}</strong>
                 <small>USD · recursos movilizados y oportunidades</small>
               </div>
             </div>
@@ -524,22 +568,22 @@ export default function Home() {
           <section className="kpis">
             <article>
               <span>RECURSOS MOVILIZADOS</span>
-              <strong>$134,8 M</strong>
+              <strong>${millions(mobilized)}</strong>
               <small>proyectos y cofinanciamiento movilizado</small>
             </article>
             <article>
               <span>PIPELINE EN GESTIÓN</span>
-              <strong>$33,9 M</strong>
+              <strong>${millions(pipeline)}</strong>
               <small>propuestas sujetas a aprobación</small>
             </article>
             <article>
               <span>OPORTUNIDADES EMPRESARIALES</span>
-              <strong>$5,1 M</strong>
-              <small>4 convocatorias</small>
+              <strong>${millions(calls)}</strong>
+              <small>{I.filter(x => x.status === "Convocatoria").length} convocatorias</small>
             </article>
             <article className="dark">
               <span>COFINANCIAMIENTO PRIVADO</span>
-              <strong>$128 M</strong>
+              <strong>${decimal(PRIVATE_COFINANCING / 1e6, 0)} M</strong>
               <small>apalancamiento movilizado</small>
             </article>
           </section>
@@ -555,22 +599,20 @@ export default function Home() {
                 </button>
               </div>
               <div className="bar">
-                <i />
-                <i />
-                <i />
+                {portfolioAmounts.map((amount, i) => <i key={STATUS[i]} style={{width: share(amount) + "%"}} />)}
               </div>
               <div className="legend">
                 <span>
                   <b className="dot green" />
-                  Movilizado · 77,6%
+                  Movilizado · {decimal(share(mobilized))}%
                 </span>
                 <span>
                   <b className="dot gold" />
-                  Pipeline · 19,5%
+                  Pipeline · {decimal(share(pipeline))}%
                 </span>
                 <span>
                   <b className="dot blue" />
-                  Convocatorias · 2,9%
+                  Convocatorias · {decimal(share(calls))}%
                 </span>
               </div>
             </div>
@@ -587,7 +629,7 @@ export default function Home() {
             <div className="governmentLead"><p className="eyebrow">POR QUÉ ONUDI</p><h2>La pieza que conecta la ambición pública con la ejecución industrial</h2><p>El valor no reside únicamente en administrar cooperación. ONUDI integra especialización industrial, formulación de proyectos, acceso a redes globales y capacidad de implementación para cerrar la brecha entre una prioridad nacional y un resultado productivo.</p></div>
             <div className="governmentFlow"><article><span>01</span><b>Prioridad nacional</b><p>PNDIP, energía, ambiente, agro, MIPYMES y empleo.</p></article><article><span>02</span><b>Diseño industrial</b><p>Soluciones, normas, capacidades, tecnología y cadenas de valor.</p></article><article><span>03</span><b>Movilización</b><p>Fondos climáticos, cooperación, convocatorias y capital privado.</p></article><article><span>04</span><b>Resultado país</b><p>Competitividad, inversión, empleo, proveedores y sostenibilidad.</p></article></div>
           </section>
-          <section className="summaryCharts"><div className="summaryChartsHead"><p className="eyebrow">CARTERA EN PERSPECTIVA</p><h2>Una plataforma para movilizar capacidades y recursos</h2></div><div className="summaryChartGrid"><Chart title="Recursos por estado · USD millones" data={[["Movilizado",134.76],["Pipeline",33.87],["Convocatorias",5.10]]}/><Chart title="Intervenciones por componente" data={[["Habilidades",9],["Energía",11],["Circularidad",13],["Calidad",10]]}/><Chart title="Ejes transversales activados" data={[["Género y juventud",8],["MIPYMES",18],["I+D+i",20],["Cadenas sostenibles",22]]}/></div><p>Las intervenciones pueden contribuir a más de un componente y eje transversal; por ello, las categorías no son sumables.</p></section>
+          <section className="summaryCharts"><div className="summaryChartsHead"><p className="eyebrow">CARTERA EN PERSPECTIVA</p><h2>Una plataforma para movilizar capacidades y recursos</h2></div><div className="summaryChartGrid"><Chart title="Recursos por estado · USD millones" data={financialChart}/><Chart title="Intervenciones por componente" data={componentChart}/><Chart title="Ejes transversales activados" data={axesChart}/></div><p>Las intervenciones pueden contribuir a más de un componente y eje transversal; por ello, las categorías no son sumables.</p></section>
           <section className="stories">
             <div className="storyImage">
               <img src={["/brand/woman-science.jpeg","/brand/women-production.jpeg","/brand/woman-solar.jpeg"][story]} alt={["Mujer científica en un laboratorio","Mujeres en una cadena de producción industrial","Mujer profesional en energía solar"][story]} />
@@ -621,7 +663,7 @@ export default function Home() {
           <section className="readings">
             <div className="readingLead"><p className="eyebrow">MÁS LECTURAS CLAVE</p><h2>Lo que revela la cartera</h2><p>Los montos cuentan una parte de la historia. Estas relaciones muestran cómo ONUDI convierte cooperación técnica en capacidad industrial.</p></div>
             <div className="readingGrid">
-              <article><strong>96%</strong><span>del valor movilizado corresponde a cofinanciamiento privado asociado a construcción circular.</span></article>
+              <article><strong>{mobilized ? decimal(PRIVATE_COFINANCING / mobilized * 100, 0) : "0"}%</strong><span>del valor movilizado corresponde a cofinanciamiento privado asociado a construcción circular.</span></article>
               <article><strong>4</strong><span>componentes articulan prioridades del PNDIP con capacidades industriales y acciones ONUDI.</span></article>
               <article><strong>9 de 12</strong><span>núcleos del INA presentan una conexión alta o muy alta con la cartera industrial.</span></article>
               <article><strong>4 × 4</strong><span>cuatro componentes sectoriales y cuatro ejes transversales forman una sola arquitectura industrial.</span></article>
@@ -638,7 +680,7 @@ export default function Home() {
       {section === "Portafolio" && (
         <section className="page">
           <Title
-            eyebrow="23 INICIATIVAS Y OPORTUNIDADES"
+            eyebrow={I.length + " INICIATIVAS Y OPORTUNIDADES"}
             title="Explorador de cartera"
             text="Explora cada intervención según su estado, los componentes del Programa País y los ejes transversales que activa."
             count={filtered.length}
@@ -664,7 +706,7 @@ export default function Home() {
               {AXES.map((x) => <option key={x}>{x}</option>)}
             </select>
           </div>
-          <Chart title="Distribución por estado" data={[["Movilizado",10],["Pipeline",9],["Convocatorias",4]]}/>
+          <Chart title="Distribución por estado" data={statusChart}/>
           <div className="cards">
             {filtered.map((x) => (
               <button
@@ -693,8 +735,8 @@ export default function Home() {
       {section === "MEIC" && (
         <section className="page meicPage">
           <div className="meicHero"><div><p className="eyebrow">ALINEACIÓN 2026–2028</p><h1>Una agenda productiva concreta con el MEIC</h1><p>Dieciséis sinergias convierten el Programa País en servicios, inversión, capacidades y oportunidades para empresas y MIPYMES.</p></div><img src="/brand/women-production.jpeg" alt="Mujeres trabajando en una cadena de producción industrial"/></div>
-          <div className="meicKpis"><article><strong>16</strong><span>sinergias identificadas</span></article><article><strong>8 + 8</strong><span>iniciativas vigentes y en pipeline</span></article><article><strong>4</strong><span>componentes del Programa País</span></article><article><strong>USD 173,7 M</strong><span>portafolio y oportunidades del Excel</span></article></div>
-          <div className="meicCharts"><Chart title="Cobertura por componente" data={[["Habilidades",2],["Energía y descarbonización",4],["Circularidad",5],["Infraestructura de calidad",5]]}/><Chart title="Composición financiera MEIC" data={[["Movilizado",134.76],["Pipeline",33.87],["Convocatorias",5.10]]}/></div>
+          <div className="meicKpis"><article><strong>16</strong><span>sinergias identificadas</span></article><article><strong>8 + 8</strong><span>iniciativas vigentes y en pipeline</span></article><article><strong>4</strong><span>componentes del Programa País</span></article><article><strong>USD {millions(portfolioTotal)}</strong><span>portafolio y oportunidades del Excel</span></article></div>
+          <div className="meicCharts"><Chart title="Cobertura por componente" data={[["Habilidades",2],["Energía y descarbonización",4],["Circularidad",5],["Infraestructura de calidad",5]]}/><Chart title="Composición financiera MEIC" data={financialChart}/></div>
           <section className="meicMatrix"><div className="meicMatrixHead"><div><p className="eyebrow">MATRIZ DEL EXCEL</p><h2>Sinergias y articulación 2026–2028</h2></div><div className="stageSwitch"><button className={meicStage==="Vigente"?"active":""} onClick={()=>setMeicStage("Vigente")}>Portafolio vigente · 8</button><button className={meicStage==="Pipeline"?"active":""} onClick={()=>setMeicStage("Pipeline")}>Pipeline estratégico · 8</button></div></div><div className="meicSynergyGrid">{meicSynergies.filter(x=>x.stage===meicStage).map(x=><article key={x.name}><header><span>{x.component}</span><b>{x.amount}</b></header><h3>{x.name}</h3><dl><div><dt>Beneficio empresarial</dt><dd>{x.benefit}</dd></div><div><dt>Relevancia para el MEIC</dt><dd>{x.relevance}</dd></div><div><dt>Articulación propuesta</dt><dd>{x.action}</dd></div></dl></article>)}</div></section>
           <div className="callout">
             <div>
@@ -706,7 +748,7 @@ export default function Home() {
             </div>
             <div className="value">
               <span>POTENCIAL TOTAL</span>
-              <strong>$173,7 M</strong>
+              <strong>${millions(portfolioTotal)}</strong>
               <small>No equivale a fondos líquidos del Gobierno.</small>
             </div>
           </div>
@@ -715,10 +757,10 @@ export default function Home() {
       {section === "MINAE" && (
         <section className="page minaePage">
           <div className="minaeHero"><div><p className="eyebrow">PORTAFOLIO ONUDI × MINAE</p><h1>Del desarrollo sostenible al desarrollo económico</h1><p>Una cartera que transforma prioridades ambientales en inversión, empresas, empleo, capacidades nacionales y modelos económicos capaces de sostener la conservación en el tiempo.</p></div><div className="minaeHeroVisual"><img src="/brand/woman-solar.jpeg" alt="Profesional vinculada con energía renovable y desarrollo sostenible"/><div><strong>4</strong><span>prioridades MINAE articuladas</span></div></div></div>
-          <div className="minaeKpis"><article><strong>18+</strong><span>intervenciones con incidencia ambiental</span></article><article><strong>USD 134,8 M</strong><span>recursos y cofinanciamiento movilizados</span></article><article><strong>USD 33,9 M</strong><span>pipeline sujeto a aprobación</span></article><article><strong>4 × 4</strong><span>prioridades MINAE y componentes del Programa País</span></article></div>
+          <div className="minaeKpis"><article><strong>18+</strong><span>intervenciones con incidencia ambiental</span></article><article><strong>USD {millions(mobilized)}</strong><span>recursos y cofinanciamiento movilizados</span></article><article><strong>USD {millions(pipeline)}</strong><span>pipeline sujeto a aprobación</span></article><article><strong>4 × 4</strong><span>prioridades MINAE y componentes del Programa País</span></article></div>
           <section className="minaeThesis"><div><p className="eyebrow">LECTURA ESTRATÉGICA</p><h2>La conservación necesita una economía que la sostenga</h2></div><p>El engagement construido por ONUDI permite ampliar la acción ambiental más allá de proyectos aislados. El portafolio combina política pública, territorios, empresas, tecnología, infraestructura de calidad y financiamiento para que los beneficios ambientales generen también actividad económica inclusiva. Los montos por prioridad son indicativos y no deben sumarse, porque varias intervenciones contribuyen a más de una.</p></section>
           <div className="minaePriorityGrid">{minaePriorities.map(p=><article key={p.n}><div className="minaePriorityImage"><img src={p.image} alt="Desarrollo económico ambiental"/><span>{p.n}</span></div><div className="minaePriorityBody"><p className="eyebrow">PRIORIDAD MINAE</p><h2>{p.title}</h2><strong className="minaeAmount">{p.amount}<small>portafolio relacionado indicativo</small></strong><p className="minaeReading">{p.reading}</p><div className="minaeColumns"><div><small>INTERVENCIONES RELACIONADAS</small>{p.projects.map(x=><span key={x}>{x}</span>)}</div><div><small>MECANISMOS ECONÓMICOS</small>{p.mechanisms.map(x=><span key={x}>{x}</span>)}</div></div><div className="minaeEngagement"><b>Valor agregado ONUDI</b><p>{p.engagement}</p></div></div></article>)}</div>
-          <div className="minaeCharts"><Chart title="Intervenciones vinculadas por prioridad" data={[["Parques y territorios",4],["Océanos",4],["Energía renovable",5],["Economía ambiental",5]]}/><Chart title="Instrumentos activados" data={[["Asistencia técnica",12],["Financiamiento",8],["Calidad y normas",7],["Innovación",10],["Capacidades",11]]}/></div>
+          <div className="minaeCharts"><Chart title="Intervenciones vinculadas por prioridad" data={["Parques y territorios","Océanos","Energía renovable","Economía ambiental"].map((label, i) => [label, minaePriorities[i].projects.length])}/><Chart title="Instrumentos activados" data={[["Asistencia técnica",12],["Financiamiento",8],["Calidad y normas",7],["Innovación",10],["Capacidades",11]]}/></div>
           <section className="minaeEngagementMap"><div><p className="eyebrow">NIVEL DE ENGAGEMENT</p><h2>Una relación que cubre el ciclo completo</h2><p>La ventaja del portafolio es la continuidad entre prioridades públicas y ejecución económica.</p></div><ol><li><span>01</span><b>Definir</b><p>Estrategias, normas, hojas de ruta y prioridades.</p></li><li><span>02</span><b>Preparar</b><p>Pipeline, estudios, empresas y proyectos financiables.</p></li><li><span>03</span><b>Movilizar</b><p>Fondos ambientales, cooperación y capital privado.</p></li><li><span>04</span><b>Implementar</b><p>Pilotos, tecnologías, capacidades y modelos de negocio.</p></li><li><span>05</span><b>Escalar</b><p>Mercados, proveedores, territorios y aprendizaje regional.</p></li></ol></section>
           <div className="minaeCallout"><div><p className="eyebrow">OPORTUNIDAD INSTITUCIONAL</p><h2>Consolidar una cartera MINAE–ONUDI de desarrollo económico ambiental</h2><p>Priorizar conjuntamente las intervenciones, establecer responsables técnicos y estructurar una ruta de inversión permitiría convertir el pipeline en resultados ambientales y económicos verificables.</p></div><strong>2026–2028<small>horizonte de articulación</small></strong></div>
         </section>
@@ -737,7 +779,7 @@ export default function Home() {
       {section === "INA" && (
         <section className="page inaPage">
           <div className="inaHero"><div><p className="eyebrow">12 NÚCLEOS TÉCNICOS</p><h1>Del portafolio a nuevas capacidades industriales</h1><p>El análisis conecta proyectos movilizados, pipeline y convocatorias con la oferta técnica del INA, e identifica oportunidades concretas de formación, certificación, demostración tecnológica y desarrollo empresarial.</p></div><img src="/brand/women-production.jpeg" alt="Mujeres en formación y producción industrial"/></div>
-          <div className="inaKpis"><article><strong>8</strong><span>núcleos con conexión muy alta</span></article><article><strong>1</strong><span>núcleo con conexión alta</span></article><article><strong>3</strong><span>núcleos con conexión media</span></article><article><strong>23</strong><span>intervenciones del portafolio analizadas</span></article></div>
+          <div className="inaKpis"><article><strong>8</strong><span>núcleos con conexión muy alta</span></article><article><strong>1</strong><span>núcleo con conexión alta</span></article><article><strong>3</strong><span>núcleos con conexión media</span></article><article><strong>{I.length}</strong><span>iniciativas y oportunidades del portafolio</span></article></div>
           <section className="inaReading"><div><p className="eyebrow">LECTURA CLAVE</p><h2>El INA puede actuar en cuatro momentos del ciclo industrial</h2><p>La contribución potencial no se limita a impartir cursos: abarca la definición de perfiles, validación tecnológica, certificación de competencias y preparación de empresas y personas para nuevas cadenas de valor.</p></div><div className="inaPath"><article><span>01</span><b>Anticipar</b><p>Detectar competencias requeridas por tecnologías y proyectos emergentes.</p></article><article><span>02</span><b>Formar</b><p>Diseñar rutas técnicas vinculadas con demanda empresarial y territorial.</p></article><article><span>03</span><b>Demostrar</b><p>Usar talleres y laboratorios para probar soluciones y prácticas industriales.</p></article><article><span>04</span><b>Certificar</b><p>Reconocer capacidades para empleo, proveeduría y cumplimiento de estándares.</p></article></div></section>
           <div className="inaCharts"><Chart title="Nivel de conexión de los núcleos" data={[["Muy alta",8],["Alta",1],["Media",3]]}/><Chart title="Núcleos vinculados por componente" data={[["Habilidades",9],["Energía",5],["Circularidad",10],["Calidad",7]]}/></div>
           <section className="inaExplorer"><div className="inaExplorerHead"><div><p className="eyebrow">EXPLORADOR DE ARTICULACIÓN</p><h2>Qué puede aportar cada núcleo</h2></div><select value={inaFocus} onChange={e=>setInaFocus(e.target.value)} aria-label="Seleccionar núcleo INA">{ina.map(x=><option key={x[0]}>{x[0]}</option>)}</select></div>{(()=>{const x=ina.find(n=>n[0]===inaFocus)!;return <article className="inaFocusCard"><header><div><span className={`connection ${x[1]==="Media"?"medium":"high"}`}>{x[1]}</span><h3>Núcleo {x[0]}</h3><p>{inaSectors[x[0]]}</p></div><strong>{x[2].split(" · ").length}<small>enlaces principales</small></strong></header><div className="inaFocusBody"><div><small>PORTAFOLIO VINCULADO</small><div className="inaProjectTags">{x[2].split(" · ").map(p=><span key={p}>{p}</span>)}</div></div><div><small>OPORTUNIDAD DE ARTICULACIÓN</small><p>{x[3]}</p></div></div></article>})()}</section>
